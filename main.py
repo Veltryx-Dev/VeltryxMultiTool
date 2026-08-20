@@ -1486,4 +1486,3 @@ if __name__ == "__main__":
     except KeyboardInterrupt:
         console.print("\n[warning]Program interrupted. Goodbye![/warning]")
         sys.exit(0)
-```
