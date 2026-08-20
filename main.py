@@ -1,3 +1,4 @@
+```python
 import os
 import re
 import sys
@@ -149,7 +150,7 @@ def display_main_banner():
 """
 
     logo_text = make_gradient_text(banner.strip())
-    subtitle = Text("Multi-Tool Suite: Keyword Searcher, SMS Bomber, Proxy Generator, Mubi Checker", 
+    subtitle = Text("Multi-Tool Suite: Keyword Searcher, SMS Bomber, Proxy Generator, Mubi Checker, NGL Spammer", 
                     style="bold white", justify="center")
     logo_text.append("\n\n")
     logo_text.append(subtitle)
@@ -1278,7 +1279,6 @@ class MubiCheckerTool:
         results = []
         status_count = {'Success': 0, 'FREE': 0, 'Failure': 0, 'Error': 0}
 
-        # Use Progress for combo checking
         with Progress(
             SpinnerColumn(),
             TextColumn("[progress.description]{task.description}"),
@@ -1304,7 +1304,6 @@ class MubiCheckerTool:
                     console.print(f"[red]✗[/red] {email} -> Error ({result['details']})")
                 progress.update(task, advance=1)
 
-        # Summary
         summary_table = Table(title="Mubi Checker Results", box=box.SIMPLE_HEAVY, border_style="magenta")
         summary_table.add_column("Status", style="bold cyan")
         summary_table.add_column("Count", style="bold white")
@@ -1315,7 +1314,6 @@ class MubiCheckerTool:
         summary_table.add_row("Total", str(len(combos)))
         console.print(summary_table)
 
-        # Save results option
         save_choice = Prompt.ask("[menu_choice]Save results to file? (y/n)[/menu_choice]", choices=["y", "n"], default="n")
         if save_choice == "y":
             default_name = f"mubi_results_{datetime.now().strftime('%Y%m%d_%H%M%S')}.txt"
@@ -1353,6 +1351,89 @@ class MubiCheckerTool:
         else:
             console.print("[info]Results not saved.[/info]")
 
+# ==================== NGL SPAMMER ====================
+class NGLSpammer:
+    def run(self):
+        display_tool_banner("NGL Spammer", "Send anonymous messages to NGL profiles.")
+        username = Prompt.ask("[prompt_key]Enter username[/prompt_key]").strip()
+        if not username:
+            console.print("[error]Username cannot be empty.[/error]")
+            return
+
+        question = Prompt.ask("[prompt_key]Enter your message[/prompt_key]").strip()
+        if not question:
+            console.print("[error]Message cannot be empty.[/error]")
+            return
+
+        try:
+            quantity = IntPrompt.ask("[prompt_key]Enter quantity (requests to send)[/prompt_key]")
+            if quantity <= 0:
+                console.print("[error]Quantity must be positive.[/error]")
+                return
+        except ValueError:
+            console.print("[error]Invalid number.[/error]")
+            return
+
+        extra = Prompt.ask("[prompt_key]Add more messages? (yes/no)[/prompt_key]", choices=["yes", "no"], default="no").lower()
+        additional_message = question
+        if extra == "yes":
+            additional_message = Prompt.ask("[prompt_key]Enter additional message[/prompt_key]").strip()
+            if not additional_message:
+                console.print("[warning]No additional message provided, using original message.[/warning]")
+                additional_message = question
+
+        url = "https://ngl.link/api/submit"
+        session = requests.Session()
+        successes = 0
+        failures = 0
+
+        with Progress(
+            SpinnerColumn(),
+            TextColumn("[progress.description]{task.description}"),
+            BarColumn(),
+            TextColumn("[progress.percentage]{task.percentage:>3.0f}%"),
+            TimeElapsedColumn(),
+            console=console,
+            transient=False,
+        ) as progress:
+            task = progress.add_task("[cyan]Sending messages...", total=quantity)
+            for i in range(quantity):
+                payload = f"username={username}&question={additional_message}&deviceId=b8803802-3b9a-4f58-81dd-b0483418aecc&gameSlug=&referrer="
+                headers = {
+                    'authority': 'ngl.link',
+                    'accept': '*/*',
+                    'accept-language': 'vi,fr-FR;q=0.9,fr;q=0.8,en-US;q=0.7,en;q=0.6',
+                    'content-type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                    'origin': 'https://ngl.link',
+                    'referer': f'https://ngl.link/{username}',
+                    'sec-fetch-dest': 'empty',
+                    'sec-fetch-mode': 'cors',
+                    'sec-fetch-site': 'same-origin',
+                    'x-requested-with': 'XMLHttpRequest'
+                }
+                try:
+                    response = session.post(url, headers=headers, data=payload, timeout=10)
+                    if response.status_code == 200:
+                        successes += 1
+                        console.print(f"[green]✓[/green] Sent to {username} | {additional_message}")
+                    else:
+                        failures += 1
+                        console.print(f"[red]✗[/red] Failed to send to {username}. Status: {response.status_code}")
+                except Exception as e:
+                    failures += 1
+                    console.print(f"[red]✗[/red] Error: {e}")
+                progress.update(task, advance=1)
+                time.sleep(0.1)  # small delay to avoid rate limit
+
+        summary_table = Table(title="NGL Spammer Results", box=box.SIMPLE_HEAVY, border_style="cyan")
+        summary_table.add_column("Metric", style="bold cyan")
+        summary_table.add_column("Value", style="bold white")
+        summary_table.add_row("Successes", f"[green]{successes}[/green]")
+        summary_table.add_row("Failures", f"[red]{failures}[/red]")
+        summary_table.add_row("Total", str(quantity))
+        console.print(summary_table)
+        console.print("[bold green]✅ Task completed.[/bold green]")
+
 # ==================== MAIN MENU ====================
 def main_menu():
     while True:
@@ -1366,14 +1447,16 @@ def main_menu():
                   border_style="green", box=box.ROUNDED, expand=True),
             Panel("[bold yellow][4] Mubi Checker[/bold yellow]\n[dim]Check MUBI accounts[/dim]",
                   border_style="yellow", box=box.ROUNDED, expand=True),
-            Panel("[bold red][5] Exit[/bold red]\n[dim]Close the tool[/dim]",
+            Panel("[bold blue][5] NGL Spammer[/bold blue]\n[dim]Send anonymous NGL messages[/dim]",
+                  border_style="blue", box=box.ROUNDED, expand=True),
+            Panel("[bold red][6] Exit[/bold red]\n[dim]Close the tool[/dim]",
                   border_style="red", box=box.ROUNDED, expand=True),
         ]
         columns = Columns(options, equal=True, expand=True)
         console.print(columns)
         console.print()
 
-        choice = Prompt.ask("[menu_choice]Select an option[/menu_choice]", choices=["1", "2", "3", "4", "5"])
+        choice = Prompt.ask("[menu_choice]Select an option[/menu_choice]", choices=["1", "2", "3", "4", "5", "6"])
         if choice == "1":
             searcher = KeywordSearcher()
             searcher.run()
@@ -1391,6 +1474,10 @@ def main_menu():
             mubi_checker.run()
             Prompt.ask("[info]Press Enter to return to main menu...[/info]")
         elif choice == "5":
+            ngl_spammer = NGLSpammer()
+            ngl_spammer.run()
+            Prompt.ask("[info]Press Enter to return to main menu...[/info]")
+        elif choice == "6":
             console.print("[success]👋 Thank you for using Veltryx Tool![/success]")
             sys.exit(0)
 
@@ -1400,3 +1487,4 @@ if __name__ == "__main__":
     except KeyboardInterrupt:
         console.print("\n[warning]Program interrupted. Goodbye![/warning]")
         sys.exit(0)
+```
