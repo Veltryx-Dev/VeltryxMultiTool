@@ -747,6 +747,29 @@ class ProxyGenerator:
                     proxies.append({"ip": parts[0], "port": parts[1], "protocol": "socks5"})
         return proxies
 
+    # ===== NEW: Proxyscrape v4 endpoints =====
+    def scrape_proxyscrape_v4_http(self) -> List[Dict]:
+        url = "https://api.proxyscrape.com/v4/free-proxy-list/get?request=display_proxies&proxy_format=ipport&format=text"
+        html = self.fetch_page(url)
+        proxies = []
+        if html:
+            for line in html.strip().splitlines():
+                parts = line.strip().split(":")
+                if len(parts) >= 2:
+                    proxies.append({"ip": parts[0], "port": parts[1], "protocol": "http"})
+        return proxies
+
+    def scrape_proxyscrape_v4_socks5(self) -> List[Dict]:
+        url = "https://api.proxyscrape.com/v4/free-proxy-list/get?request=display_proxies&proxy_format=ipport&format=text&protocol=socks5"
+        html = self.fetch_page(url)
+        proxies = []
+        if html:
+            for line in html.strip().splitlines():
+                parts = line.strip().split(":")
+                if len(parts) >= 2:
+                    proxies.append({"ip": parts[0], "port": parts[1], "protocol": "socks5"})
+        return proxies
+
     def scrape_github_gist(self) -> List[Dict]:
         gist_urls = [
             "https://gist.githubusercontent.com/mertguvencli/8f6a118dee7a8a19fc68f2f52be0e5fa/raw/6aadbb9bae304fc6ff978ab7f09c77f011069ac6/proxy.txt",
@@ -869,6 +892,8 @@ class ProxyGenerator:
             self.scrape_usproxy,
             self.scrape_proxyscrape_http,
             self.scrape_proxyscrape_socks5,
+            self.scrape_proxyscrape_v4_http,          # NEW
+            self.scrape_proxyscrape_v4_socks5,        # NEW
             self.scrape_github_gist,
             self.scrape_pubproxy,
             self.scrape_iplocate,
@@ -1422,7 +1447,7 @@ class NGLSpammer:
                     failures += 1
                     console.print(f"[red]✗[/red] Error: {e}")
                 progress.update(task, advance=1)
-                time.sleep(0.1)  # small delay to avoid rate limit
+                time.sleep(0.1)
 
         summary_table = Table(title="NGL Spammer Results", box=box.SIMPLE_HEAVY, border_style="cyan")
         summary_table.add_column("Metric", style="bold cyan")
